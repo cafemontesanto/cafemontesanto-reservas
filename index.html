@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Café Montesanto · Reservas y pedidos</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Catamaran:wght@200;400;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#5C2B3E;--c:#F2EBE5;--d:#C9BFB8;--ok:#2F6B4F;--al:#E8A33D}
+*{box-sizing:border-box}
+body{margin:0;font-family:Catamaran,system-ui,sans-serif;background:var(--c);color:var(--g);font-size:18px}
+button{font:inherit;cursor:pointer;color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-weight:200;font-size:34px;margin:8px 0 2px;line-height:1.1}
+h2{font-weight:700;font-size:24px;margin:22px 0 14px}
+.sub{margin:0 0 14px;opacity:.75}
+.grid{display:grid;gap:10px}.g5{grid-template-columns:repeat(5,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.op{min-height:58px;border:2px solid var(--d);background:#fff;border-radius:12px;font-weight:700;padding:6px}
+.op:hover,.op:focus-visible{border-color:var(--g);outline:none}
+.op[disabled]{opacity:.35;cursor:not-allowed;background:transparent}
+.big{width:100%;min-height:60px;border:0;border-radius:12px;background:var(--g);color:var(--c);font-weight:700;font-size:20px;margin-top:18px}
+.big.sec{background:transparent;color:var(--g);border:2px solid var(--g)}
+.back{background:none;border:0;padding:8px 0;text-decoration:underline;color:var(--g)}
+label{display:block;font-weight:700;margin:16px 0 6px}
+input,textarea{width:100%;font:inherit;padding:14px;border:2px solid var(--d);border-radius:12px;background:#fff;color:var(--g)}
+input:focus,textarea:focus{outline:none;border-color:var(--g)}
+.err{color:#A3222B;margin:8px 0 0;min-height:1.2em}
+.dots{display:flex;gap:6px;margin:14px 0}.dots i{height:5px;flex:1;border-radius:3px;background:var(--d)}.dots i.on{background:var(--g)}
+.sum{background:#fff;border-radius:14px;padding:6px 18px;border:2px solid var(--d)}
+.sum p{display:flex;justify-content:space-between;gap:12px;margin:12px 0}.sum b{text-align:right}
+.hint{font-size:15px;opacity:.7;margin-top:22px}
+/* caja */
+.alerta{padding:22px 16px;text-align:center;font-weight:700;font-size:26px;background:var(--d);border-radius:14px;margin:12px 0}
+.alerta.on{background:var(--g);color:var(--c);animation:pulso 1s infinite}
+.alerta.urg{animation:urg .5s infinite;font-size:30px}
+@keyframes pulso{50%{background:#8A4660}}
+@keyframes urg{0%,100%{background:#A3222B;color:#fff}50%{background:var(--al);color:#3a1a00}}
+@media (prefers-reduced-motion:reduce){.alerta.on,.alerta.urg{animation:none}}
+.card{background:#fff;border:2px solid var(--g);border-radius:14px;padding:16px;margin:12px 0}
+.card.h{border-color:var(--d);opacity:.9}
+.cuando{font-size:26px;font-weight:700;line-height:1.15}
+.meta{margin:6px 0;opacity:.85}
+.row{display:flex;gap:10px;margin-top:12px}.row button{flex:1;min-height:56px;border-radius:12px;font-weight:700;border:2px solid var(--g)}
+.yes{background:var(--ok);border-color:var(--ok)!important;color:#fff}.no{background:#fff}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:15px;font-weight:700;background:var(--d)}
+.tag.ok{background:#CFE5D8;color:var(--ok)}.tag.no{background:#EBCFD1;color:#A3222B}
+.tools{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px;font-size:15px}
+.logo svg{display:block;width:min(300px,80%);height:auto;margin:6px auto 10px}
+.g7{grid-template-columns:repeat(7,1fr)}
+.mas{width:100%;margin-top:10px}
+a.big{display:flex;align-items:center;justify-content:center;text-decoration:none}
+details{background:#fff;border:2px solid var(--d);border-radius:14px;margin:10px 0}
+summary{list-style:none;cursor:pointer;padding:16px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'▾';margin-left:4px}
+details[open]>summary::after{content:'▴'}
+summary:focus-visible{outline:2px solid var(--g);outline-offset:2px;border-radius:12px}
+details.res{border-width:1px;margin:6px 12px}
+details.res summary{padding:12px 14px}
+.det{padding:0 14px 14px}
+.aviso{background:#F6DADC;color:#8E1B24;border-radius:10px;padding:10px 12px;margin:10px 0;font-weight:700}
+.yes[disabled]{opacity:.3;cursor:not-allowed}
+.it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--d)}
+.it small{display:block;opacity:.7;font-size:15px;line-height:1.25}
+.it select{margin-top:6px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--d);background:#fff;color:var(--g);max-width:100%}
+.st{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.st button{width:44px;height:44px;border-radius:50%;border:2px solid var(--g);background:#fff;font-weight:700;font-size:22px;line-height:1}
+.st b{min-width:22px;text-align:center}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--g);color:var(--c);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar div{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700}
+.bar button{background:var(--c);color:var(--g);border:0;border-radius:10px;padding:12px 18px;font-weight:700}
+.bar button[disabled]{opacity:.4}
+.wrap.conbar{padding-bottom:110px}
+select.sel{width:100%;font:inherit;padding:14px;border:2px solid var(--d);border-radius:12px;background:#fff;color:var(--g)}
+.lin{margin:8px 0;padding-left:20px}
+.row{flex-wrap:wrap}
+button.alerta{display:block;width:100%;font:inherit;border:0;cursor:pointer;color:inherit}
+.tabs{display:flex;gap:8px;margin:6px 0 4px}
+.tabs button{flex:1;min-height:52px;border:2px solid var(--g);border-radius:12px;background:#fff;font-weight:700}
+.tabs button.on{background:var(--g);color:var(--c)}
+.filt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.filt .full{grid-column:1/-1}
+.filt label{margin:0;font-weight:400;font-size:15px}
+.filt input,.filt select{padding:12px;margin-top:2px}
+.yes.alt{background:#fff;color:var(--ok)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+/* ====== CONFIGURACIÓN ====== */
+const ROL='cliente',KEY='mst_solicitudes',COL='solicitudes';
+/* Pega aquí la configuración web de tu proyecto Firebase. Mientras diga PEGAR_AQUI, la app funciona en modo prueba local. */
+const CFG={apiKey:'AIzaSyDAZqgKvoFMWWVgXb0Kq9AgrxlciaTeWUI',authDomain:'cafemontesanto.firebaseapp.com',projectId:'cafemontesanto',appId:'1:48577291758:web:6d08db61998e4eb5151aff'};
+const APPCHECK_KEY=''; /* clave pública reCAPTCHA v3 de App Check (la misma en las dos apps) */
+
+const FB=!/PEGAR/.test(CFG.projectId);
+let fdb,fauth,user=null,CACHE=[],SNAP={},unsub=null,enviando=false;
+/* 26 sillas interiores + 8 exteriores; DUR = minutos que se asume que dura una reserva; CAFE_WA = número del café con 591 (ej. 59171234567) */
+const CAP=34,DUR=90,CAFE_WA='59164975450';
+/* Primeros dígitos válidos del celular. Si la numeración cambia, edita esta lista (o déjala vacía [] para aceptar cualquier inicio). */
+let PREFIJOS=['6','7']; /* en Firebase se lee de config/telefono */
+/* Campo trampa invisible: una persona no lo ve, un bot suele llenarlo. */
+const HP='<div class="hp" aria-hidden="true"><label>No completar<input id="hp" tabindex="-1" autocomplete="off"></label></div>';
+const LOGO=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 178" fill="#5C2B3E" role="img" aria-label="Café Montesanto"> <g> <g> <g> <g> <g> <path d="M756,73.5l-3.8-5.9l-10.2,6.6c-3,2-6.2,3.5-9.4,4.7c0-0.1,0-0.1,0-0.2c0.2-7-2.1-12.3-6.6-14.9 c-8.6-5-21.9,2.6-30.4,17.2c-0.8,1.4-1.6,2.9-2.2,4.4c-7.9,7.8-16.2,14.6-24.6,20c-0.9,0.6-1.7,1.1-2.4,1.5l27.2-48l23.3-7.5 l-2.1-6.6l-16.1,5.2l8.9-15.7l-6.1-3.4l-11,19.4c-3.9-2.4-10.7-5.6-16.2-2.6c-0.9,0.5-5.6,3.3-5.2,7.8c0.3,3.5,3.4,5.3,4.5,5.9 c1.9,1.1,3.9,1.5,5.8,1.5c1.7,0,3.3-0.3,4.5-0.7l-18.5,32.5l-17.5,10l-0.4,0.2c-1.4,1.1-2.7,1.6-3.5,1.8c0.1-0.3,0.3-0.6,0.5-1 L664.3,76l0.3-0.5c1.2-2.7,1-5.7-0.6-7.8c-1.1-1.5-3-2.5-5-2.7c-2.4-0.3-4.9,0.6-6.9,2.4c-8.5,8-15.7,14.9-21.6,20.7 c2.1-4,4.1-8.2,5.6-12.5c1-2.7,2.5-6.9-0.4-9.2c-3.5-2.8-8.3,0.8-14.2,5.7c-8.1,6.7-13.2,12.5-17.3,17.1c-0.9,1-1.7,2-2.6,2.9 c-7.8,8.6-15.5,15.2-19.3,17.4c0.5-2.6,1.8-6.6,2.6-8.9c3.6-11,9.1-21.8,16.1-32.1l-5.8-3.9c-1.7,2.5-3.3,5-4.9,7.6 c-1-3.8-3-6.6-5.9-8.3c-7.1-4.1-17.3,0.3-25.4,10.1c-7.4,4.5-13.9,8.8-19.5,12.9c0-1.5,0-2.7,0.1-3.6c0.1-3.1,0.7-6.3,1.6-9.5 l4-3.2L541,65l-38,29.7c-4.2,3.4-8.7,6.5-13.2,9.1c-2.8,1.6-9.1,5.3-11.6,5.6c0-0.2-0.1-0.4-0.1-0.6c-0.5-2.6-0.4-5.4,0.3-8.4 c6.2-1.9,14.5-5.7,21.7-13.3c3.6-3.8,6.6-8.2,8.9-13l0.2-0.5l0.1-0.6c0.2-1.5,0.3-5.3-2.4-8c-3-3-7.1-2.6-8.6-2.4 c-8.5,0.9-14,9.4-17.6,15c-3.5,5.4-6.2,11.3-8.1,17.5c-3.8,1.9-7.6,3.8-11.2,5.7c-1.7,0.9-3.3,1.7-5,2.6l-4.2,2.2 c-0.5,0.2-0.9,0.5-1.3,0.7l26.8-47.2l24.4-7.8l-2.1-6.6l-17.1,5.5l9.1-16l-6.1-3.4l-10.8,19c-3.9-2.4-10.3-5-15.6-2.2 c-0.9,0.5-5.6,3.3-5.2,7.8c0.3,3.5,3.4,5.3,4.5,5.9c1.9,1.1,3.9,1.5,5.8,1.5c1.3,0,2.4-0.2,3.4-0.4l-12.9,22.8 c-10.5,9.5-19.8,16.6-26.8,20.6c-0.7,0.4-1.4,0.8-1.9,1l3.8-6.6l14.2-23.5c2.6-4.3,5-10.1,1.6-13c-3.9-3.3-10.2,1.6-13.7,4.8 l-14.4,14c1.2-2.4,2.3-4.9,3.3-7.4c1.6-3.8,3.1-8.5,0.1-11.1c-3.1-2.7-7.9-0.5-14.2,3.6l-10.2,6.6c-3.2,2.1-6.5,3.7-9.9,4.8 c0-0.1,0-0.2,0-0.3c0.2-7-2.1-12.3-6.6-14.9c-8.6-5-21.9,2.6-30.4,17.2c-3.8,6.6-6,13.7-6.3,20c-0.2,7,2.1,12.3,6.6,14.9 c1.8,1,3.8,1.5,5.9,1.5c8,0,17.8-7.1,24.5-18.7c2.3-3.9,4-8,5-12c5.2-1.3,10.1-3.5,14.9-6.6l10.1-6.6c1.9-1.2,3.4-2.1,4.4-2.6 c-0.2,0.5-0.4,1-0.6,1.6c-1.8,4.7-4,9.1-6.6,13.1c-1.9,3-3.8,5.3-6.2,8.4c-2.5,3.2-5.6,7.1-9.9,13.2c-0.6,0.9-1.1,1.6-1.4,2 l5.3,4.5l41.3-40.1c0.7-0.6,1.3-1.2,1.9-1.7c-0.2,0.4-0.4,0.8-0.7,1.2L424,96.7l-4.9,8.6l-0.2,0.4c-1.5,3.5-1.4,6.2,0.3,8 c1,1.1,2.3,1.5,3.6,1.5c2.7,0,5.9-1.6,8.8-3.3c4-2.3,8.4-5.3,13.4-9.2l-0.4,0.7c-2.7,4.1-5.3,8.8-2.4,11.8 c0.9,0.9,1.7,1.3,2.7,1.3c2,0,4.8-1.5,10.5-4.4l4.2-2.2c1.7-0.9,3.4-1.7,5.1-2.6c2-1.1,4.1-2.1,6.2-3.2c-0.1,2.1,0,4.1,0.4,6.1 c0.5,2.5,1.1,3.8,2.2,4.8c1.2,1.1,2.7,1.5,4.3,1.5c4.4,0,10.1-3.3,15.6-6.5c4.4-2.6,8.8-5.6,12.9-8.8l0,0l26.7-20.9 c-0.1,0.9-0.2,1.7-0.2,2.6c0,0.1-0.2,4.4,0,9.3c-3.7,3-6.9,5.9-9.5,8.7c-3.8,4-7.1,8.3-5.2,12.3c1.4,2.9,4.7,3.9,8,3.9 c1.8,0,3.5-0.3,4.9-0.7c0.6-0.2,5.7-1.7,8.5-6.5c0.3-0.5,1.1-1.9,1.5-3.8c0.5-2.6-0.1-4.7-0.3-5.5c-0.4-1.3-0.6-3.1-0.8-5.2 c3.3-2.6,7.1-5.3,11.2-8c-1.9,4.7-3,9.4-3.2,13.7c-0.2,7,2.1,12.3,6.6,14.9c1.8,1,3.8,1.5,5.9,1.5c4.7,0,9.9-2.4,14.8-6.7 c-0.1,2.5,0.5,4.4,2.4,5.7c0.5,0.3,1.3,0.9,2.7,0.9c3.5,0,10.7-3.2,26.4-20.4c0.8-0.9,1.7-1.9,2.6-2.9c4-4.5,8.9-10,16.6-16.4 c1.1-0.9,2-1.6,2.8-2.3c-3.8,9.6-9.3,18.2-14.7,26.6l-1,1.6c-3.4,5.3-5.2,8.2-2.2,10.4c3,2.2,5.2-0.3,9.3-5l0.1-0.2 c5.6-6.5,18-18.7,36.5-36.2c0.7-0.6,1.4-0.6,1.7-0.6c0,0.1,0,0.3-0.1,0.5l-19.6,29.5c-2.3,3.8-2.6,7.2-0.8,9.6 c2.6,3.4,8.5,3,13.8-0.9l6.9-3.9c-1.7,3.1-2.5,6.2-0.4,8.4c0.9,0.9,1.9,1.4,3.2,1.4c2.7,0,6.3-1.9,11.4-5.2 c5.8-3.7,11.5-8,17-12.8c-0.1,0.9-0.2,1.7-0.2,2.5c-0.2,7,2.1,12.3,6.6,14.9c1.8,1,3.8,1.6,6,1.6c3.2,0,6.6-1.1,10.2-3.3 c5.3-3.3,10.3-8.8,14.2-15.4c2.3-4,4-8.1,5-12.1c5-1.3,9.8-3.5,14.4-6.5L756,73.5z M682.8,55.1c-0.8,0.3-3.7,1.4-5.7,0.2 c-0.3-0.2-0.6-0.3-0.7-0.4c0.3-0.3,0.9-0.8,1.4-1c1.6-0.9,4.1-0.2,6.4,0.9l-1.1,0.3L682.8,55.1z M486.6,81.6 c2.9-4.5,7.3-11.3,12.5-11.8c0.3,0,0.7-0.1,1.2-0.1c0.6,0,1.3,0.1,1.6,0.4c0.3,0.4,0.5,1.1,0.5,1.7c-1.9,3.9-4.4,7.5-7.4,10.6 c-4.5,4.7-9.4,7.7-13.9,9.6C482.6,88.3,484.4,84.9,486.6,81.6z M462.1,55.3c-0.3-0.2-0.6-0.3-0.7-0.4c0.3-0.3,0.9-0.8,1.4-1 c1.6-0.9,4.1-0.2,6.4,0.9l-1.1,0.3l-0.3,0.1C467,55.4,464.2,56.5,462.1,55.3z M376.9,69.9c2.1,1.2,3.2,4.3,3.1,8.6 c0,0.7-0.1,1.5-0.2,2.3c-4.2,0.6-6.3,0.8-8.6-0.4c-3.2-1.6-4.7-5.1-5.5-7.4c3.2-2.5,6.2-3.7,8.6-3.7 C375.4,69.3,376.2,69.5,376.9,69.9z M353.8,109.8c-2.1-1.2-3.2-4.3-3.1-8.6c0.2-5.1,2.1-11.1,5.3-16.7c1.3-2.3,2.8-4.4,4.3-6.2 c1.4,3,3.8,6.3,7.7,8.3c3.4,1.7,6.7,1.8,9.9,1.4c-0.9,2.4-2,4.8-3.3,7.1C367.9,107,358.2,112.4,353.8,109.8z M534,104.7 c-0.1,0.7-0.5,1.3-0.6,1.6c-1.4,2.4-4.4,3.3-4.4,3.3c-1.5,0.4-3.2,0.5-4.2,0.3c0.4-0.7,1.4-2.1,3.5-4.3 c1.5-1.6,3.3-3.3,5.3-5.1c0.1,0.6,0.3,1.2,0.4,1.8C534,102.8,534.2,103.7,534,104.7z M557.9,109.8c-2.1-1.2-3.2-4.3-3.1-8.6 c0.2-5.1,2.1-11.1,5.3-16.7c5.7-9.9,13.4-15.2,18.3-15.2c1,0,1.8,0.2,2.5,0.6c2.1,1.2,3.2,4.3,3.1,8.6 c-0.2,5.1-2.1,11.1-5.3,16.7C571.9,107,562.3,112.4,557.9,109.8z M722.6,69.9c2.1,1.2,3.2,4.3,3.1,8.6c0,0.7-0.1,1.5-0.2,2.2 c-0.1,0-0.2,0-0.2,0c-4.3,0.6-6.5,0.8-8.7-0.4c-3.1-1.6-4.6-4.8-5.4-7.1c3.3-2.6,6.5-4,8.9-4C721,69.3,721.9,69.5,722.6,69.9z M708.5,108.2c-3.6,2.3-6.9,2.9-9,1.7c-2.1-1.2-3.2-4.3-3.1-8.6c0.2-5.1,2.1-11.1,5.3-16.7c1.3-2.2,2.6-4.1,4-5.8 c1.4,3,3.8,6.1,7.6,8c2.4,1.2,4.8,1.6,7.1,1.6c1.1,0,2.2-0.1,3.3-0.2c-0.9,2.4-2,4.8-3.3,7.2 C717.1,100.9,712.9,105.5,708.5,108.2z"/> <path d="M356.1,55.7L356.1,55.7c5.9-10.6,11.1-19.9,14-25.2l2.5-4.4l-6.1-3.4l-2.5,4.4c-3,5.3-8.1,14.5-14,25.1 l0,0c-10.7,18.8-25.8,32.3-40.3,36.2c-5.6,1.5-10.5,1.2-13.8-0.7c-7.6-4.5-10.6-20.5-7.2-39.1c0.7-1.3,1.3-2.2,1.5-2.7 c0,0,0.6-1.1,1.2-2.1l1.2-2.1c2.7-4.9,2.7-10.6-0.1-15c-2.3-3.5-5.6-5-7.4-5.6l-2.2,6.6c0.9,0.3,2.6,1.1,3.7,2.8 c1.4,2.2,1.4,5.2-0.1,7.8c0,0-0.6,1.1-1.2,2.1l-1.2,2.1c-3.5,6.2-50,89.9-53.5,96.1l6.1,3.4c2.6-4.7,28.8-51.8,43.6-78.4 c0.1,14.4,4.3,25.6,12,30.1c3,1.8,6.5,2.6,10.5,2.6c2.7,0,5.6-0.4,8.6-1.2c7-1.9,14-5.6,20.7-10.9 c-9.6,17.3-17.9,32.1-19.3,34.6l6.1,3.4C321.2,118.3,341.1,82.6,356.1,55.7C356.1,55.7,356.1,55.7,356.1,55.7z"/> <path d="M210.6,65.2c-0.1,0-0.2,0-0.4,0c-9.1,0-15.5,7-24.3,16.7c-1.7,1.8-5.7,6.2-9.5,12.7l-0.1,0L164,99l34-57.6 c1.7-2.8,4.3-4.4,6.8-4.1c1.3,0.2,2.4,0.9,3,1.4l4.6-5.3c-2-1.7-4.3-2.8-6.8-3.1c-5.2-0.6-10.5,2.3-13.6,7.5l-35.1,59.5 c-3.9-2.1-9.4-3.8-14-1.3c-0.9,0.5-5.6,3.3-5.2,7.8c0.2,2.1,1.4,3.9,3.7,5.4l-4.4,1.8c-2.7,0.8-6.5,2-7.6,1.9 c-0.1-0.5-0.3-2,0.4-5.9c0.8-4.3,2-8,3.2-10.7c0.8-1.5,1.5-3,2.1-4.6c0.1-0.2,0.2-0.4,0.3-0.6c3.4-8,7.6-15.6,12.6-22.7l-5.7-4 c-1.7,2.5-3.4,5-4.9,7.6c-1-3.7-3-6.6-5.9-8.3c-8.6-5-21.9,2.6-30.4,17.2c-3.8,6.6-6,13.7-6.3,20c-0.2,7,2.1,12.3,6.6,14.9 c1.8,1,3.8,1.5,5.9,1.5c4.8,0,10.1-2.5,15.1-7c-0.2,3.8,0.5,6.1,2.3,7.7c1.4,1.3,3,1.8,4.9,1.8c1.1,0,2.4-0.2,3.7-0.5l0.3,0.7 l5.8-2.4c2.4-0.8,4.7-1.7,7-2.7l-22.7,38.5l6,3.5l27.6-46.9l14.3-6c0,0,0,0.1,0,0.1c-1.9,4.8-3.2,9.6-0.1,12.7 c2.2,2.2,6,2.5,10.5,0.8c1-0.4,2.1-0.8,3.4-1.2c3-1,7-2.5,11.9-4.5c1.1-0.5,2.6-1.1,4.2-1.8c1.8-0.8,4-1.8,6.5-2.8l-2.7-6.4 c-2.5,1.1-4.7,2.1-6.6,2.9c-1.6,0.7-2.9,1.3-4,1.7c-4.8,1.9-8.6,3.3-11.6,4.3c-1.3,0.5-2.5,0.9-3.5,1.3 c-1.3,0.5-2.4,0.7-2.9,0.7c0-0.7,0.3-2.1,1.5-5c0.9-2.4,2-4.6,3.1-6.7l12.8-5.4l22-9.8l0.5-0.6c4.5-5.3,5.6-11.3,3-15.2 C218,66.6,214.9,65.3,210.6,65.2z M104.8,109.8c-2.1-1.2-3.2-4.3-3.1-8.6c0.2-5.1,2.1-11.1,5.3-16.7 c5.7-9.9,13.4-15.2,18.3-15.2c1,0,1.8,0.2,2.5,0.6c2.1,1.2,3.2,4.3,3.1,8.6c-0.1,3.2-0.9,6.7-2.3,10.3 c-0.1,0.1-0.1,0.3-0.2,0.5c-0.4,0.9-1.1,2.3-1.8,4.1c-0.3,0.6-0.6,1.2-1,1.8C118.9,107,109.2,112.4,104.8,109.8z M146.2,102.1 c1.6-0.8,4-0.3,6.4,0.8l-1.3,0.5c-0.8,0.3-3.7,1.4-5.7,0.2c-0.3-0.2-0.5-0.3-0.7-0.4C145.2,102.8,145.7,102.4,146.2,102.1z M211.8,79.3l-20.5,9.1l-2.8,1.2c1.1-1.3,2-2.3,2.6-2.9c8.6-9.4,13.4-14.4,19.1-14.4c0.1,0,0.1,0,0.2,0 c2.7,0.1,3.3,0.7,3.5,0.9C214.4,73.8,214.2,76.2,211.8,79.3z"/> <rect x="212.8" y="46.4" transform="matrix(0.7732 -0.6341 0.6341 0.7732 18.9996 152.9162)" width="20.9" height="7"/> <path d="M54.8,148.5c-5.5-3.8,2.1-31.7,26.3-67c22.1-32,43.4-49,51.2-49c0.8,0,1.4,0.2,1.9,0.5 c1.1,0.7,1.6,2.4,1.7,4.8h6.8c-0.1-4.8-1.5-8.5-4.5-10.5C125.7,18.6,97.1,46,75.4,77.6c-21.7,31.6-37.1,68-24.6,76.7 c1.6,1.1,3.5,1.6,5.5,1.6c10.6,0,26.7-13.6,42.1-31.9l-5.5-4.3C74.7,141.4,59.1,151.5,54.8,148.5z"/> </g> </g> </g> </g> </g> </svg>`;
+/* Capa de datos: es lo único que se cambiará por Firebase más adelante */
+let mem=[];
+const localLoad=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return mem}};
+const localSave=a=>{mem=a;try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
+const load=()=>FB?(user?CACHE:[]):localLoad();
+/* PERSONAL: guarda solo lo que cambió. Al dejar de estar pendiente una solicitud, libera su cupo del número. */
+function save(a){
+  if(!FB){localSave(a);return Promise.resolve()}
+  const ps=[],fe=new Set();
+  a.forEach(r=>{const j=JSON.stringify(r);if(SNAP[r.id]===j)return;const prev=SNAP[r.id];SNAP[r.id]=j;
+    if((r.tipo||'reserva')==='reserva')fe.add(r.fecha);
+    ps.push(fdb.collection(COL).doc(String(r.id)).set(r).catch(e=>{if(prev===undefined)delete SNAP[r.id];else SNAP[r.id]=prev;throw e}));
+    if(prev&&JSON.parse(prev).estado==='pendiente'&&r.estado!=='pendiente'&&r.cupo)ps.push(fdb.collection('cupos').doc(r.cupo).delete())});
+  /* disponibilidad pública: solo horas y cantidad de personas, sin datos personales */
+  if(user)fe.forEach(f=>ps.push(fdb.collection('disponibilidad').doc(f).set({slots:a.filter(x=>(x.tipo||'reserva')==='reserva'&&x.estado==='confirmada'&&x.fecha===f).map(x=>({h:x.hora,n:x.personas}))})));
+  const all=Promise.all(ps);
+  return user?all.catch(e=>{alert('No se pudo guardar el cambio ('+(e.code||e.message)+'). Revisa tu conexión.')}):all}
+/* CLIENTE: crea la solicitud usando uno de 3 cupos por número de celular (máximo 3 pendientes por número) */
+async function crearSolicitud(o){
+  if(!FB){const all=localLoad();if(all.filter(r=>r.tel===o.tel&&r.estado==='pendiente').length>=3)throw new Error('limite');all.push(o);localSave(all);return}
+  for(let n=1;n<=3;n++){o.cupo=o.tel+'_'+n;
+    const b=fdb.batch();b.set(fdb.collection('cupos').doc(o.cupo),{sol:String(o.id),creada:o.creada});b.set(fdb.collection(COL).doc(String(o.id)),o);
+    try{await b.commit();return}catch(e){if(e.code!=='permission-denied')throw e}}
+  throw new Error('limite')}
+const nuevoId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+const enviarOk=(p,ok)=>{enviando=true;return p.then(ok).catch(e=>alert(e&&e.message==='limite'?'Ya tienes 3 solicitudes esperando respuesta (o algún dato no es válido). Te responderemos por WhatsApp en cuanto el personal las revise.':'No pudimos enviar tu solicitud. Revisa tu conexión e inténtalo de nuevo.')).finally(()=>{enviando=false})};
+const DISP={};
+const confs=f=>(!FB||user)?load().filter(r=>(r.tipo||'reserva')==='reserva'&&r.estado==='confirmada'&&r.fecha===f):(DISP[f]||[]).map((s,i)=>({id:'d'+i,hora:s.h,personas:s.n}));
+const cargarDisp=f=>FB?fdb.collection('disponibilidad').doc(f).get().then(s=>{DISP[f]=s.exists?(s.data().slots||[]):[]}).catch(()=>{DISP[f]=[]}):(DISP[f]=[],Promise.resolve());
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DIAS=['dom','lun','mar','mié','jue','vie','sáb'],MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const larga=v=>{const [y,m,d]=v.split('-').map(Number),x=new Date(y,m-1,d);return DIAS[x.getDay()]+' '+d+' '+MESES[m-1]};
+function fechas(){const r=[];for(let i=0;i<14;i++){const x=new Date();x.setDate(x.getDate()+i);r.push({v:iso(x),dom:x.getDay()===0,l:(i==0?'Hoy':i==1?'Mañana':DIAS[x.getDay()])+' '+x.getDate()+' '+MESES[x.getMonth()]})}return r}
+function horas(f){const r=[],n=new Date(),min=n.getHours()*60+n.getMinutes()+30;
+  for(let m=900;m<=1230;m+=30){if(f===iso(n)&&m<min)continue;r.push(Math.floor(m/60)+':'+String(m%60).padStart(2,'0'))}return r}
+const errTel=p=>!/^\d{8}$/.test(p)?'El número de WhatsApp debe tener exactamente 8 dígitos.':(PREFIJOS.length&&!PREFIJOS.includes(p[0]))?`Revisa tu número: los celulares empiezan con ${PREFIJOS.join(' o ')}.`:'';
+const normTel=v=>{v=String(v).replace(/\D/g,'');return v.length===11&&v.startsWith('591')?v.slice(3):v};
+const tel=t=>{t=String(t).replace(/\D/g,'');return t.length===8?'591'+t:t};
+const wa=(r,msg)=>window.open('https://wa.me/'+tel(r.tel)+'?text='+encodeURIComponent(msg),'_blank');
+const pl=n=>n+(n==1?' persona':' personas');
+const setE=(r,e)=>{r.estado=e;(r.log=r.log||[]).push({e,t:Date.now()})};
+const dupCmd=(c,id)=>load().find(r=>esPed(r)&&r.id!=id&&r.comanda&&String(r.comanda).toLowerCase()===String(c).toLowerCase());
+const esPed=r=>r.tipo==='recojo'||r.tipo==='delivery';
+const ico=r=>r.tipo==='delivery'?'🛵':'🥡';
+const lineas=r=>r.items.map(i=>`${i.q} × ${i.n}${i.o?' ('+i.o+')':''}`);
+const msgWap=r=>r.tipo!=='delivery'?`Hola ${r.nombre}, tu pedido ya está listo para recoger en Café Montesanto ☕`:r.estado==='cotizando'?`Hola ${r.nombre}, el envío a tu ubicación (por inDrive/Yango) sale Bs ___. Lo pagas directamente al conductor. ¿Estás de acuerdo en que lo enviemos? Si prefieres, también puedes mandar tu propio delivery a recoger el pedido.`:r.envio==='cliente'?`Hola ${r.nombre}, tu pedido ya está listo para que lo recoja tu delivery ☕`:`Hola ${r.nombre}, tu pedido ya va en camino 🛵 El conductor te contactará.`;
+const msgPedido=r=>`Hola ${r.nombre} 👋 Recibimos tu pedido en Café Montesanto:\n${lineas(r).join('\n')}\nTotal productos: Bs ${r.total}\n`+(r.tipo==='delivery'?`Estamos cotizando el envío a tu ubicación y te escribimos el costo del viaje, que pagas directamente al conductor. Si prefieres, también puedes mandar tu propio delivery a recoger el pedido. ☕`:`Estará listo para recoger ${r.hora==='Lo antes posible'?'lo antes posible':'a las '+r.hora}. ¡Te esperamos! ☕`);
+const mins=x=>{const [a,b]=x.split(':').map(Number);return a*60+b};
+/* Máximo de sillas ocupadas a la vez durante esta reserva, contando las ya confirmadas */
+function ocup(fecha,hora,pers,exId){
+  const s=mins(hora),e=s+DUR,
+  rs=confs(fecha).filter(r=>r.id!=exId&&mins(r.hora)<e&&mins(r.hora)+DUR>s),
+  pts=[s,...rs.map(r=>mins(r.hora)).filter(m=>m>=s)];
+  return Math.max(...pts.map(p=>pers+rs.filter(r=>mins(r.hora)<=p&&p<mins(r.hora)+DUR).reduce((a,r)=>a+r.personas,0)));
+}
+
+/* ---------- Vista cliente ---------- */
+let st=1,d={},modo=null,P=null,ps=0,t0=Date.now();
+const parecebot=x=>x.bot||Date.now()-t0<4000; /* respuesta falsa de éxito: el bot no se entera de que fue descartado */
+function cliente(){
+  document.title='Café Montesanto · Reservar';
+  if(st===6){app.innerHTML=`<div class="logo">${LOGO}</div><h1>¡Listo, ${esc(d.nombre)}!</h1><p class="sub">Recibimos tu solicitud. Te confirmamos por WhatsApp en unos minutos.</p>
+  <div class="sum"><p>Fecha<b>${larga(d.fecha)}</b></p><p>Hora<b>${d.hora}</b></p><p>Personas<b>${d.personas}</b></p></div>
+  <button class="big sec" data-a="nueva">Volver al inicio</button>`;return}
+  if(st===7){const m=encodeURIComponent('Hola, quiero reservar en Café Montesanto para un grupo de 15 o más personas.');
+    app.innerHTML=`<div class="logo">${LOGO}</div><button class="back" data-a="back1">‹ Volver</button><h1>Grupos de 15 o más</h1><p class="sub">Para grupos grandes coordinamos por WhatsApp y dejamos todo bien armado: mesas, horario y cantidad exacta.</p>`+(CAFE_WA?`<a class="big" href="https://wa.me/${CAFE_WA}?text=${m}" target="_blank">Escribir por WhatsApp</a>`:`<p class="err">Falta poner el número de WhatsApp del café (CAFE_WA).</p>`);return}
+  if(st===3&&FB&&!user&&DISP[d.fecha]===undefined){cargarDisp(d.fecha).then(render);app.innerHTML=`<div class="logo">${LOGO}</div><p class="sub">Cargando horarios…</p>`;return}
+  const dots=`<div class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>`;
+  const back=`<button class="back" data-a="${st>1?'back':'home'}">‹ Volver</button>`;
+  let b='';
+  if(st===1)b=`<h2>¿Cuántas personas son?</h2><div class="grid g7">${[1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(n=>`<button class="op" data-k="personas" data-v="${n}">${n}</button>`).join('')}</div><button class="op mas" data-a="grupo">+15 personas</button>`;
+  if(st===2)b=`<h2>¿Qué día vienes?</h2><div class="grid g2">${fechas().map(f=>`<button class="op" data-k="fecha" data-v="${f.v}" ${f.dom?'disabled':''}>${f.l}${f.dom?'<br><small>cerrado</small>':''}</button>`).join('')}</div>`;
+  if(st===3){const h=horas(d.fecha),fl=x=>ocup(d.fecha,x,+d.personas)>CAP;b=`<h2>¿A qué hora?</h2>`+(h.length&&h.every(fl)?`<p>Ese día ya no queda lugar para ${d.personas} personas. Elige otro día.</p>`:h.length?`<div class="grid g3">${h.map(x=>`<button class="op" data-k="hora" data-v="${x}" ${fl(x)?'disabled':''}>${x}${fl(x)?'<br><small>sin cupo</small>':''}</button>`).join('')}</div>`:`<p>Ya no quedan horarios hoy. Elige otro día.</p>`)}
+  if(st===4)b=`<h2>¿A nombre de quién?</h2><label for="n">Tu nombre</label><input id="n" autocomplete="name" value="${esc(d.nombre||'')}">
+  <label for="t">Tu WhatsApp</label><input id="t" type="tel" inputmode="tel" placeholder="7XXXXXXX" value="${esc(d.tel||'')}"><p class="hint" style="margin:6px 0 0">Son 8 números, sin el +591.</p>
+  <label for="o">¿Algo que debamos saber? (opcional)</label><textarea id="o" rows="2" placeholder="Ej.: es un cumpleaños">${esc(d.nota||'')}</textarea>
+  ${HP}<p class="err" id="e"></p><button class="big" data-a="datos">Continuar</button>`;
+  if(st===5)b=`<h2>Revisa tu reserva</h2><div class="sum"><p>Fecha<b>${larga(d.fecha)}</b></p><p>Hora<b>${d.hora}</b></p><p>Personas<b>${d.personas}</b></p><p>Nombre<b>${esc(d.nombre)}</b></p><p>WhatsApp<b>${esc(d.tel)}</b></p>${d.nota?`<p>Nota<b>${esc(d.nota)}</b></p>`:''}</div>
+  <button class="big" data-a="enviar">Enviar reserva</button>`;
+  app.innerHTML=`<div class="logo">${LOGO}</div><h1>Reserva tu mesa</h1>${dots}${back}${b}`;
+}
+app.addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;
+  if(t.dataset.k){d[t.dataset.k]=t.dataset.v;st++;return render()}
+  const a=t.dataset.a;
+  if(a==='back'){st--;return render()}
+  if(a==='back1'){st=1;return render()}
+  if(a==='login'){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();audioOn=true}catch(x){}
+    fauth.signInWithEmailAndPassword($('#le').value.trim(),$('#lp').value).catch(()=>{$('#e').textContent='Correo o contraseña incorrectos.'});return}
+  if(a==='logout'){fauth.signOut();return}
+  if(a==='vista'){vistaCaja=t.dataset.v;sig='';return render()}
+  if(a==='masH'){histN+=50;return pintarHist()}
+  if(a==='csv'){descargar(`montesanto-registros-${iso(new Date())}.csv`,'text/csv;charset=utf-8',csv(filtrados()));return}
+  if(a==='json'){descargar(`montesanto-respaldo-${iso(new Date())}.json`,'application/json',JSON.stringify(load(),null,1));return}
+  if(a==='home'||a==='pfin'){modo=null;return render()}
+  if(a==='irres'){modo='reserva';t0=Date.now();st=1;d={};return render()}
+  if(a==='irped'){modo='pedido';t0=Date.now();P=nuevoP();ps=0;return render()}
+  if(a==='tipo'){P.tipo=t.dataset.v;ps=1;abiertos.add('c0');return render()}
+  if(a==='pback'){if(ps===0)modo=null;else ps--;return render()}
+  if(a==='verped'){if(cantP())ps=2;return render()}
+  if(a==='mas'||a==='menos'){const it=item(t.dataset.id),k=keyOf(it);let l=P.items[k];
+    if(a==='mas'){l=P.items[k]=l||{n:it.n,o:selOf(it),p:it.p,q:0};l.q++}else if(l){l.q--;if(l.q<=0)delete P.items[k]}
+    const q=$('#q-'+it.id);if(q)q.textContent=qtyOf(it);barra();return}
+  if(a==='datosp'){const n=$('#pn').value.trim(),p=normTel($('#pt').value);let m='',rf='';
+    if(P.tipo==='delivery'){m=$('#pm').value.trim();rf=$('#pr').value.trim()}
+    const er=!n?'Escribe tu nombre.':errTel(p)?errTel(p):(P.tipo==='delivery'&&!/https?:\/\//i.test(m))?'Pega el link de tu ubicación de Google Maps (Compartir → Copiar).':'';
+    if(er){$('#e').textContent=er;return}
+    P.bot=!!$('#hp').value;Object.assign(P,{nombre:n,tel:p,maps:m,ref:rf,cuando:$('#pc').value,nota:$('#po').value.trim()});ps=3;return render()}
+  if(a==='penviar'){const items=Object.values(P.items).map(i=>({n:i.n,o:i.o,q:i.q,p:i.p}));if(!items.length)return;if(enviando)return;if(parecebot(P)){ps=4;return render()}return enviarOk(crearSolicitud({id:nuevoId(),creada:Date.now(),estado:'pendiente',log:[{e:'pendiente',t:Date.now()}],tipo:P.tipo,fecha:iso(new Date()),hora:P.cuando,nombre:P.nombre,tel:P.tel,nota:P.nota,maps:P.maps,ref:P.ref,items,total:totalP()}),()=>{ps=4;render()})}
+  if(a==='dec'){const all=load(),r=all.find(x=>x.id==t.dataset.id);if(!r)return;const inp=$('#cm-'+r.id),c=inp?inp.value.trim():'',er=$('#ce-'+r.id);
+    if(!c){er.textContent='Escribe el número de comanda.';inp.focus();return}
+    const du=dupCmd(c,r.id);if(du){er.textContent=`La comanda ${c} ya está en el pedido de ${du.nombre}.`;return}
+    r.envio=t.dataset.v;r.comanda=c;setE(r,'aceptado');delete cmdDraft[r.id];save(all);return render()}
+  if(a==='ent'){const all=load(),r=all.find(x=>x.id==t.dataset.id);if(r){setE(r,'entregado');save(all);render()}return}
+  if(a==='wap'){const r=load().find(x=>x.id==t.dataset.id);if(r)wa(r,msgWap(r));return}
+  if(a==='copy'){const r=load().find(x=>x.id==t.dataset.id);if(!r)return;const ok=()=>{t.textContent='Copiado ✓'};
+    try{navigator.clipboard.writeText(r.maps).then(ok,()=>prompt('Copia el link:',r.maps))}catch(x){prompt('Copia el link:',r.maps)}return}
+  if(a==='grupo'){st=7;return render()}
+  if(a==='nueva'){d={};st=1;modo=null;return render()}
+  if(a==='datos'){const n=$('#n').value.trim(),p=normTel($('#t').value);
+    if(!n){$('#e').textContent='Escribe tu nombre.';return}
+    if(errTel(p)){$('#e').textContent=errTel(p);return}
+    d.bot=!!$('#hp').value;d.nombre=n;d.tel=p;d.nota=$('#o').value.trim();st=5;return render()}
+  if(a==='enviar'){if(enviando)return;if(parecebot(d)){st=6;return render()}return enviarOk(crearSolicitud({id:nuevoId(),creada:Date.now(),estado:'pendiente',log:[{e:'pendiente',t:Date.now()}],tipo:'reserva',personas:+d.personas,fecha:d.fecha,hora:d.hora,nombre:d.nombre,tel:d.tel,nota:d.nota||''}),()=>{st=6;render()})}
+  /* caja */
+  if(a==='ok'){const all=load(),r=all.find(x=>x.id==t.dataset.id);if(!r)return;if(esPed(r)){if(r.tipo==='delivery'){setE(r,'cotizando');save(all);wa(r,msgPedido(r));return render()}const inp=$('#cm-'+r.id),c=inp?inp.value.trim():'',er=$('#ce-'+r.id);
+      if(!c){er.textContent='Escribe el número de comanda.';inp.focus();return}
+      const du=dupCmd(c,r.id);if(du){er.textContent=`La comanda ${c} ya está en el pedido de ${du.nombre}.`;return}
+      r.comanda=c;setE(r,'aceptado');delete cmdDraft[r.id];save(all);wa(r,msgPedido(r));return render()}if(ocup(r.fecha,r.hora,r.personas,r.id)>CAP)return render();setE(r,'confirmada');save(all);
+    wa(r,`Hola ${r.nombre} 👋 Tu reserva en Café Montesanto está confirmada: ${pl(r.personas)}, ${larga(r.fecha)} a las ${r.hora}. ¡Te esperamos! ☕`);return render()}
+  if(a==='no'){motivoId=t.dataset.id;return render()}
+  if(a==='cancelar'){motivoId=null;return render()}
+  if(a==='wa'){const r=load().find(x=>x.id==t.dataset.id);if(r)wa(r,`Hola ${r.nombre}, te escribimos de Café Montesanto sobre tu reserva del ${larga(r.fecha)} a las ${r.hora}.`);return}
+  if(a==='anular'){const all=load(),r=all.find(x=>x.id==t.dataset.id);if(r&&confirm(esPed(r)?`¿Cancelar el pedido de ${r.nombre}?`:`¿Cancelar la reserva de ${r.nombre}? Se libera su cupo.`)){setE(r,'cancelada');save(all);render()}return}
+  if(a==='rech'){const all=load(),r=all.find(x=>x.id==t.dataset.id);if(!r)return;setE(r,'rechazada');r.motivo=t.dataset.m;save(all);motivoId=null;
+    wa(r,esPed(r)?`Hola ${r.nombre}, gracias por tu pedido. Lamentablemente no podemos atenderlo (${t.dataset.m}). Disculpa las molestias.`:`Hola ${r.nombre}, gracias por escribirnos. Lamentablemente no podemos confirmar tu reserva para ${larga(r.fecha)} a las ${r.hora} (${t.dataset.m}). ¿Quieres que busquemos otro horario?`);return render()}
+  if(a==='audio'){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();audioOn=true;beep(false)}catch(x){}
+    try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wl=w)}catch(x){}return render()}
+  if(a==='reset'){if(confirm('¿Borrar TODAS las reservas y pedidos? Descarga antes el respaldo (JSON).')){save([]);render()}}
+});
+
+/* ---------- Pedidos (cliente) ---------- */
+const MENU=[
+['Bebidas calientes',['Espresso Montesanto|15|Café puro y fuerte','Café Americano|15|Agua y café en armonía','Cappuccino de los Cielos|20|Espuma suave y espresso','Mocaccino de la Unidad|20|Espresso con chocolate suave','Flat White Lino Fino|25|Espresso doble con leche sedosa','Submarino de la Zarza Ardiente|20|Leche caliente con chocolate','Infusión de la Paz|12|Té en bolsita']],
+['Bebidas frías',['Iced Latte de la Nube|22|Espresso con leche fría y hielo (475 ml)','Jugos del Edén|15|Licuado de frutas con agua (475 ml)','Espresso del Alba|20|Café con hielo y jugo de naranja (475 ml)','Matcha de la Eternidad|22|Matcha con leche y hielo (475 ml)','Matcha con Fruta Eterna|26|Matcha con leche, hielo y fruta (475 ml)|Frutilla,Durazno','Frappe del Monte|25|Espresso, hielo y leche batida|Café,Oreo,Frutilla,Chocolate,Vainilla','Affogato de la Gloria|20|Helado de vainilla en espresso caliente','Affogato de la Gloria 101%|30|Helado de vainilla en espresso, al ciento por uno','Batidos del Edén|20|Frutas frescas con leche (475 ml)','Gaseosas del Jordán|10|Bien fría (500 ml)','Agua del Manantial de la Vida|10|Agua pura (500 ml)']],
+['Bebidas del Monte',['Transfiguración|25|Capas de frutilla y piña colada','Néctar de Canaán|25|Maracuyá, gaseosa y hielo','Uvas del Monte|25|Jarabe de uva y gaseosa','Granadas de Salomón|25|Frutos rojos y gaseosa']],
+['Postres',['Pie de Chocolate del Rey Salomón|18|Intenso y cremoso','Pie de Limón del Gozo|22|Relleno cremoso de limón','Torta de Chocolate del Trono|22|Húmeda, con dulce de leche','Cheesecake del Edén|22|Cremoso, con fruta|Mora,Frutilla,Maracuyá','Tiramisú de la Nueva Creación|22|En esfera de chocolate','Red Velvet del Amanecer|22|Con frosting cremoso','Carrot Cake de la Zanahoria Redimida|25|Con nueces y frosting','Cosecha del Mes|25|Postre especial, edición limitada']],
+['Empanadas y croissants',['Hosanna de Pollo|12|Pollo, queso, albahaca y bechamel','Hosanna de Carne|12|Carne, tocino, queso y un toque de vino','Croissant del Pan Diario|15|Clásico, simple','Croissant del Tabernáculo|28|Jamón y queso fundido','Croissant de Sansón|32|Huevo, tocino y crema de leche','Croissant la Higuera|38|Higos, pernil y queso cremoso','Croissant Proverbios 16.24|32|Jamón, queso, Dijon y miel']],
+['Pizzas y cuñapes',['Pizza la Parábola del Higo|45|Bondiola, queso azul, higo y rúcula','Pizza Ofrenda Agradable|40|Mozzarella, tomates cherry y albahaca','Pizza Monte de los Olivos|45|Jamón ahumado, champiñones y aceitunas','Pan de Angel|22|Suave, con toque dulce por dentro','Cuñapé del Pan sin Levadura|18|Pan de queso, libre de gluten']],
+['Sustento del día',['Shakshuka el Mar Rojo|35|Huevos en salsa de tomate con pan tostado','Huevos del Paraíso|35|Huevos sobre crema de espinaca con pan tostado']]
+].map(([c,l],ci)=>({c,l:l.map((s,i)=>{const [n,p,ds,o]=s.split('|');return{id:ci+'-'+i,n,p:+p,ds,o:o?o.split(','):null}})}));
+const ITEMS=MENU.flatMap(c=>c.l),item=id=>ITEMS.find(i=>i.id===id);
+const nuevoP=()=>({tipo:null,items:{},sel:{},nombre:'',tel:'',maps:'',ref:'',cuando:'',nota:''});
+const selOf=it=>it.o?(P.sel[it.id]||it.o[0]):'';
+const keyOf=it=>it.id+'|'+selOf(it);
+const qtyOf=it=>(P.items[keyOf(it)]||{q:0}).q;
+const totalP=()=>Object.values(P.items).reduce((a,i)=>a+i.p*i.q,0),cantP=()=>Object.values(P.items).reduce((a,i)=>a+i.q,0);
+const abierto=()=>{const n=new Date();return n.getDay()!==0&&n.getHours()*60+n.getMinutes()<1230};
+function slotsP(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),r=[];if(m>=900)r.push('Lo antes posible');
+  for(let s=Math.max(900,Math.ceil((m+30)/15)*15);s<=1230;s+=15)r.push(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'));return r}
+function barra(){const b=$('#bar');if(!b)return;const n=cantP();b.innerHTML=`<div><span>${n} producto${n==1?'':'s'} · Bs ${totalP()}</span><button data-a="verped" ${n?'':'disabled'}>Continuar</button></div>`}
+function home(){document.title='Café Montesanto';app.innerHTML=`<div class="logo">${LOGO}</div><h1>¿Qué quieres hacer?</h1><button class="big" data-a="irres">Reservar una mesa</button><button class="big sec" data-a="irped">Hacer un pedido</button>`}
+function pedido(){
+  document.title='Café Montesanto · Pedido';
+  app.className='wrap'+(ps===1?' conbar':'');
+  const top=`<div class="logo">${LOGO}</div>`,bk=`<button class="back" data-a="pback">‹ Volver</button>`;
+  if(ps===4){app.innerHTML=top+`<h1>¡Listo, ${esc(P.nombre)}!</h1><p class="sub">Recibimos tu pedido. Te confirmamos por WhatsApp en unos minutos.</p>`+(P.tipo==='delivery'?`<p>Con tu ubicación cotizamos el envío y te escribimos el costo antes de enviarlo. Ese valor lo pagas directamente al conductor. Si el costo no te conviene, puedes mandar tu propio delivery a recoger el pedido.</p>`:'')+`<button class="big sec" data-a="pfin">Volver al inicio</button>`;return}
+  if(ps===0){app.innerHTML=top+bk+`<h1>Haz tu pedido</h1>`+(abierto()?`<h2>¿Cómo lo quieres?</h2><div class="grid"><button class="op" data-a="tipo" data-v="recojo">Recojo en el local</button><button class="op" data-a="tipo" data-v="delivery">Delivery</button></div><p class="hint">El costo del envío se cotiza aparte y lo pagas directamente al conductor.</p>`:`<p class="sub">Hoy ya no recibimos pedidos. Atendemos de lunes a sábado desde las 15:00 y la cocina recibe pedidos hasta las 20:30.</p>`);return}
+  if(ps===1){
+    const fila=it=>`<div class="it"><div><b>${it.n}</b> · Bs ${it.p}<small>${it.ds}</small>${it.o?`<select data-sel="${it.id}" aria-label="Opción de ${it.n}">${it.o.map(o=>`<option${selOf(it)===o?' selected':''}>${o}</option>`).join('')}</select>`:''}</div><div class="st"><button data-a="menos" data-id="${it.id}" aria-label="Quitar uno">−</button><b id="q-${it.id}">${qtyOf(it)}</b><button data-a="mas" data-id="${it.id}" aria-label="Agregar uno">+</button></div></div>`;
+    app.innerHTML=top+bk+`<h1>Elige tus productos</h1>`+MENU.map((c,ci)=>`<details data-ky="c${ci}"${op('c'+ci)}><summary><span>${c.c}</span></summary>${c.l.map(fila).join('')}</details>`).join('')+`<div class="bar" id="bar"></div>`;barra();return}
+  if(ps===2){const sl=slotsP();if(!sl.includes(P.cuando))P.cuando=sl[0];
+    app.innerHTML=top+bk+`<h2>Tus datos</h2><label for="pn">Tu nombre</label><input id="pn" autocomplete="name" value="${esc(P.nombre)}">
+    <label for="pt">Tu WhatsApp</label><input id="pt" type="tel" inputmode="tel" placeholder="7XXXXXXX" value="${esc(P.tel)}"><p class="hint" style="margin:6px 0 0">Son 8 números, sin el +591.</p>
+    ${P.tipo==='delivery'?`<label for="pm">Tu ubicación de Google Maps</label><input id="pm" inputmode="url" placeholder="Pega aquí el link" value="${esc(P.maps)}"><p class="hint" style="margin:6px 0 0">En Google Maps toca Compartir, copia el link y pégalo aquí.</p><label for="pr">Referencia (opcional)</label><input id="pr" placeholder="Ej.: portón negro, frente a la plaza" value="${esc(P.ref)}">`:''}
+    <label for="pc">${P.tipo==='delivery'?'¿Para cuándo lo quieres?':'¿A qué hora lo recoges?'}</label><select id="pc" class="sel">${sl.map(x=>`<option${x===P.cuando?' selected':''}>${x}</option>`).join('')}</select>
+    <label for="po">¿Algo que debamos saber? (opcional)</label><textarea id="po" rows="2">${esc(P.nota)}</textarea>
+    ${HP}<p class="err" id="e"></p><button class="big" data-a="datosp">Continuar</button>`;return}
+  const its=Object.values(P.items);
+  app.innerHTML=top+bk+`<h2>Revisa tu pedido</h2><div class="sum">${its.map(i=>`<p><span>${i.q} × ${esc(i.n)}${i.o?' ('+esc(i.o)+')':''}</span><b>Bs ${i.q*i.p}</b></p>`).join('')}<p>Total productos<b>Bs ${totalP()}</b></p></div>
+  <div class="sum" style="margin-top:12px"><p>Tipo<b>${P.tipo==='delivery'?'Delivery':'Recojo en el local'}</b></p><p>${P.tipo==='delivery'?'Para':'Recojo'}<b>${esc(P.cuando)}</b></p><p>Nombre<b>${esc(P.nombre)}</b></p><p>WhatsApp<b>${esc(P.tel)}</b></p>${P.nota?`<p>Nota<b>${esc(P.nota)}</b></p>`:''}</div>
+  ${P.tipo==='delivery'?`<p class="hint">El envío lo cotizamos con tu ubicación y te escribimos el costo antes de enviarlo. Lo pagas directamente al conductor. Si no te conviene, puedes mandar tu propio delivery a recoger el pedido.</p>`:''}
+  <button class="big" data-a="penviar">Enviar pedido</button>`;
+}
+app.addEventListener('change',e=>{const ds=e.target.dataset||{};
+  if(ds.cmd){const all=load(),r=all.find(x=>x.id==ds.cmd);if(!r)return;const c=e.target.value.trim(),du=c&&dupCmd(c,r.id);
+    if(du){alert(`La comanda ${c} ya está en el pedido de ${du.nombre}.`);e.target.value=r.comanda||'';return}
+    r.comanda=c;save(all);return}
+  const id=ds.sel;if(!id)return;P.sel[id]=e.target.value;const q=$('#q-'+id);if(q)q.textContent=qtyOf(item(id))});
+
+app.addEventListener('input',e=>{const t=e.target,ds=t.dataset||{};
+  if(ds.f){F[ds.f]=t.value;histN=50;pintarHist();return}
+  if(ds.cmdraft)cmdDraft[ds.cmdraft]=t.value});
+
+/* ---------- Vista caja ---------- */
+let audioOn=false,ctx,wl,motivoId=null,sig='',tk=0,tt=document.title,vistaCaja='hoy',histN=50;
+const F={q:'',tipo:'',estado:'',d1:'',d2:''},cmdDraft={};
+const URG=3*60*1000;
+function beep(u){if(!audioOn||!ctx)return;[0,300].forEach(ms=>setTimeout(()=>{const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='square';o.frequency.value=u?1250:880;g.gain.value=u?.4:.22;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.22)},ms))}
+const abiertos=new Set(['d'+iso(new Date())]);
+app.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.ky;if(k)e.target.open?abiertos.add(k):abiertos.delete(k)},true);
+const op=k=>abiertos.has(k)?' open':'';
+function banner(pend,urg){const b=$('#ban');if(!b)return;
+  b.className='alerta'+(pend.length?' on':'')+(urg?' urg':'');
+  b.innerHTML=pend.length?`${urg?'⚠️ Sin responder hace más de 3 minutos<br>':'🔔 '}${pend.length} solicitud${pend.length>1?'es':''} esperando respuesta`:'Todo al día ✓'}
+const tabs=n=>{const w=load().filter(r=>r.estado==='cotizando').length;return `<div class="tabs"><button class="${vistaCaja==='hoy'?'on':''}" data-a="vista" data-v="hoy">Pendientes${n?' ('+n+')':''}${w?' · '+w+' por confirmar':''}</button><button class="${vistaCaja==='historial'?'on':''}" data-a="vista" data-v="historial">Historial</button></div>`};
+const hh=ts=>{const x=new Date(ts);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
+const fh=ts=>iso(new Date(ts))+' '+hh(ts);
+const TP={reserva:'🪑 Reserva',recojo:'🥡 Recojo',delivery:'🛵 Delivery'};
+const clase=e=>['confirmada','aceptado','entregado'].includes(e)?'ok':['rechazada','cancelada'].includes(e)?'no':'';
+const optH=(a,v)=>a.map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('');
+function filtrados(){const q=F.q.trim().toLowerCase();
+  return load().filter(r=>{const f=iso(new Date(r.creada));
+    return (!F.tipo||(r.tipo||'reserva')===F.tipo)&&(!F.estado||r.estado===F.estado)&&(!F.d1||f>=F.d1)&&(!F.d2||f<=F.d2)&&
+    (!q||[r.nombre,r.tel,r.comanda,r.nota].some(x=>String(x||'').toLowerCase().includes(q)))}).sort((a,b)=>b.creada-a.creada)}
+function hrow(r){const t=r.tipo||'reserva';
+  return `<details class="res" data-ky="h${r.id}"${op('h'+r.id)}><summary><span><b>${fh(r.creada)}</b> · ${TP[t]} · ${esc(r.nombre)}</span><span class="tag ${clase(r.estado)}">${r.estado}</span></summary><div class="det">
+  ${t==='reserva'?`<p class="meta">Para el ${larga(r.fecha)} a las ${r.hora} · ${pl(r.personas)}</p>`:`<ul class="lin">${lineas(r).map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="meta"><b>Total Bs ${r.total}</b> · ${esc(r.hora)}</p>${r.comanda?`<p class="meta"><b>Comanda: ${esc(r.comanda)}</b></p>`:''}${r.envio?`<p class="meta">Envío: ${r.envio==='cliente'?'lo manda el cliente':'lo gestiona el café'}</p>`:''}${t==='delivery'&&r.maps?`<p class="meta">📍 <a href="${esc(r.maps)}" target="_blank" rel="noopener">Ver ubicación</a>${r.ref?' · '+esc(r.ref):''}</p>`:''}`}
+  <p class="meta">WhatsApp: ${esc(r.tel)}</p>${r.nota?`<p class="meta">“${esc(r.nota)}”</p>`:''}${r.motivo?`<p class="meta">Motivo: ${esc(r.motivo)}</p>`:''}${r.log?`<p class="meta">${r.log.map(x=>x.e+' '+hh(x.t)).join(' → ')}</p>`:''}</div></details>`}
+function pintarHist(){const l=filtrados(),pe=l.filter(r=>esPed(r)&&(r.estado==='aceptado'||r.estado==='entregado')),tot=pe.reduce((a,r)=>a+r.total,0);
+  $('#hl').innerHTML=`<p class="sub">${l.length} registros · Pedidos aceptados o entregados: ${pe.length} por Bs ${tot}</p>`+(l.length?l.slice(0,histN).map(hrow).join(''):'<p class="sub">No hay registros con esos filtros.</p>')+(l.length>histN?`<button class="big sec" data-a="masH">Mostrar más</button>`:'')}
+function cajaHist(){
+  const pend=load().filter(r=>r.estado==='pendiente'),urg=pend.some(r=>Date.now()-r.creada>URG);
+  document.title='Caja · Historial';
+  app.innerHTML=`${tabs(pend.length)}<h1>Historial</h1>${audioOn?'':'<button class="big" data-a="audio">🔊 Activar alertas con sonido</button>'}<button id="ban" class="alerta" data-a="vista" data-v="hoy"></button>
+  <div class="filt"><input class="full" data-f="q" type="search" placeholder="Buscar por nombre, WhatsApp o comanda" value="${esc(F.q)}" aria-label="Buscar">
+  <select data-f="tipo" aria-label="Tipo">${optH([['','Todo'],['reserva','Reservas'],['recojo','Pedidos para recoger'],['delivery','Pedidos delivery']],F.tipo)}</select>
+  <select data-f="estado" aria-label="Estado">${optH([['','Cualquier estado'],['pendiente','Pendiente'],['cotizando','Delivery por confirmar'],['confirmada','Reserva confirmada'],['aceptado','Pedido aceptado'],['entregado','Entregado'],['rechazada','Rechazado'],['cancelada','Cancelado']],F.estado)}</select>
+  <label>Recibidos desde<input data-f="d1" type="date" value="${F.d1}"></label><label>Hasta<input data-f="d2" type="date" value="${F.d2}"></label></div>
+  <div id="hl"></div>
+  <div class="tools"><button class="back" data-a="csv">Descargar lo filtrado (CSV)</button><button class="back" data-a="json">Respaldo completo (JSON)</button>${FB?'':'<button class="back" data-a="reset">Borrar datos de prueba</button>'}</div>`;
+  banner(pend,urg);pintarHist();
+}
+const csvc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+function csv(l){const H=['Recibido','Tipo','Estado','Fecha','Hora','Nombre','WhatsApp','Personas','Productos','Total Bs','Comanda','Envío','Ubicación','Referencia','Nota','Motivo','Bitácora'];
+  return '\ufeff'+[H,...l.map(r=>[fh(r.creada),r.tipo||'reserva',r.estado,r.fecha,r.hora,r.nombre,r.tel,r.personas||'',r.items?lineas(r).join(' | '):'',r.total||'',r.comanda||'',r.envio||'',r.maps||'',r.ref||'',r.nota||'',r.motivo||'',(r.log||[]).map(x=>x.e+' '+hh(x.t)).join(' > ')])].map(x=>x.map(csvc).join(',')).join('\r\n')}
+function descargar(nombre,tipo,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();a.remove()}
+function loginView(){document.title='Caja · Ingresar';app.innerHTML=`<div class="logo">${LOGO}</div><h1>Ingreso del personal</h1><label for="le">Correo</label><input id="le" type="email" autocomplete="username"><label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password"><p class="err" id="e"></p><button class="big" data-a="login">Entrar</button>`}
+function caja(){if(FB&&!user)return loginView();if(vistaCaja==='historial')return cajaHist();
+  const all=load(),hoy=iso(new Date()),mm=new Date();mm.setDate(mm.getDate()+1);const man=iso(mm),
+  pend=all.filter(r=>r.estado==='pendiente').sort((a,b)=>a.creada-b.creada),
+  urg=pend.some(r=>Date.now()-r.creada>URG),
+  prox=all.filter(r=>r.estado==='confirmada'&&r.fecha>=hoy).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora)),
+  dias=[...new Set(prox.map(r=>r.fecha))],curso=all.filter(r=>r.estado==='aceptado').sort((a,b)=>a.creada-b.creada),esp=all.filter(r=>r.estado==='cotizando').sort((a,b)=>a.creada-b.creada),
+  prev=all.filter(r=>r.estado==='rechazada'||r.estado==='cancelada'||r.estado==='entregado'||(r.estado==='confirmada'&&r.fecha<hoy)).sort((a,b)=>b.creada-a.creada).slice(0,40);
+  const au=audioOn?'':`<button class="big" data-a="audio">🔊 Activar alertas con sonido</button>`;
+  const cardRes=r=>{const oc=ocup(r.fecha,r.hora,r.personas,r.id),pv=ocup(r.fecha,r.hora,0,r.id),lleno=oc>CAP;
+    return `<div class="card"><div class="cuando">${larga(r.fecha)} · ${r.hora}</div><div class="meta"><b>${esc(r.nombre)}</b> · ${pl(r.personas)} · ${esc(r.tel)}</div>${r.nota?`<div class="meta">“${esc(r.nota)}”</div>`:''}
+    ${lleno?`<div class="aviso">Sin cupo: ya hay ${pv} sillas confirmadas en ese horario y esta reserva suma ${r.personas} (máximo ${CAP}).</div>`:`<div class="meta">Con esta reserva quedarían ${oc} de ${CAP} sillas ocupadas.</div>`}
+    ${motivoId==r.id?`<p class="meta"><b>¿Por qué no se puede?</b></p><div class="grid g2">${['sin cupo a esa hora','local cerrado ese día'].map(m=>`<button class="op" data-a="rech" data-id="${r.id}" data-m="${m}">${m}</button>`).join('')}</div><button class="back" data-a="cancelar">Cancelar</button>`:
+    `<div class="row"><button class="no" data-a="no" data-id="${r.id}">Rechazar</button><button class="yes" data-a="ok" data-id="${r.id}" ${lleno?'disabled':''}>Aprobar</button></div>`}</div>`};
+  const ubic=r=>r.tipo==='delivery'?`<p class="meta">📍 <a href="${esc(r.maps)}" target="_blank" rel="noopener">Ver ubicación</a>${r.ref?' · '+esc(r.ref):''}</p><button class="op" style="width:100%;margin-bottom:6px" data-a="copy" data-id="${r.id}">Copiar link de ubicación</button>`:'';
+  const cmdBox=r=>`<label for="cm-${r.id}">Número de comanda</label><input id="cm-${r.id}" data-cmdraft="${r.id}" placeholder="Ej.: 1045" autocomplete="off" value="${esc(cmdDraft[r.id]||'')}"><p class="err" id="ce-${r.id}"></p>`;
+  const cardEsp=r=>`<div class="card"><div class="cuando">🛵 Esperando al cliente · ${esc(r.hora)}</div><div class="meta"><b>${esc(r.nombre)}</b> · ${esc(r.tel)}</div>
+    <ul class="lin">${lineas(r).map(l=>`<li>${esc(l)}</li>`).join('')}</ul><div class="meta"><b>Total productos: Bs ${r.total}</b></div>${r.nota?`<div class="meta">“${esc(r.nota)}”</div>`:''}${ubic(r)}
+    <button class="op" style="width:100%" data-a="wap" data-id="${r.id}">Cotizar envío por WhatsApp</button>
+    <p class="meta">Cuando el cliente responda, escribe la comanda y marca qué decidió:</p>${cmdBox(r)}
+    <div class="row"><button class="yes" data-a="dec" data-v="cafe" data-id="${r.id}">Acepta el envío</button><button class="yes alt" data-a="dec" data-v="cliente" data-id="${r.id}">Enviará su propio delivery</button></div>
+    <button class="back" data-a="anular" data-id="${r.id}">Cancelar pedido</button></div>`;
+  const cardPed=r=>{const mot=['producto agotado','ya no recibimos pedidos hoy'].concat(r.tipo==='delivery'?['fuera de zona de envío']:[]);
+    return `<div class="card"><div class="cuando">${ico(r)} ${r.tipo==='delivery'?'Delivery':'Recojo'} · ${esc(r.hora)}</div><div class="meta"><b>${esc(r.nombre)}</b> · ${esc(r.tel)}</div>
+    <ul class="lin">${lineas(r).map(l=>`<li>${esc(l)}</li>`).join('')}</ul><div class="meta"><b>Total productos: Bs ${r.total}</b></div>${r.nota?`<div class="meta">“${esc(r.nota)}”</div>`:''}${ubic(r)}
+    ${motivoId==r.id?`<p class="meta"><b>¿Por qué no se puede?</b></p><div class="grid g2">${mot.map(m=>`<button class="op" data-a="rech" data-id="${r.id}" data-m="${m}">${m}</button>`).join('')}</div><button class="back" data-a="cancelar">Cancelar</button>`:
+    `${r.tipo==='recojo'?cmdBox(r):''}<div class="row"><button class="no" data-a="no" data-id="${r.id}">Rechazar</button><button class="yes" data-a="ok" data-id="${r.id}">${r.tipo==='delivery'?'Aprobar y cotizar':'Aprobar'}</button></div>`}</div>`};
+  const card=r=>esPed(r)?cardPed(r):cardRes(r);
+  const filaPed=r=>`<details class="res" data-ky="p${r.id}"${op('p'+r.id)}><summary><span>${ico(r)} <b>${esc(r.hora)}</b> · ${esc(r.nombre)} · Bs ${r.total}${r.comanda?' · #'+esc(r.comanda):''}</span><span></span></summary><div class="det"><ul class="lin">${lineas(r).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>${r.nota?`<p class="meta">“${esc(r.nota)}”</p>`:''}<p class="meta">WhatsApp: ${esc(r.tel)}</p>${r.tipo==='delivery'?`<p class="meta">Envío: ${r.envio==='cliente'?'lo manda el cliente con su propio delivery':'lo gestiona el café (inDrive/Yango)'}</p>`:''}${ubic(r)}<label for="cx${r.id}">Número de comanda</label><input id="cx${r.id}" data-cmd="${r.id}" autocomplete="off" value="${esc(r.comanda||'')}"><div class="row"><button class="no" data-a="anular" data-id="${r.id}">Cancelar</button><button class="no" data-a="wap" data-id="${r.id}">${r.tipo==='delivery'?'Avisar al cliente':'Avisar: listo'}</button><button class="yes" data-a="ent" data-id="${r.id}">Entregado</button></div></div></details>`;
+  const fila=r=>`<details class="res" data-ky="r${r.id}"${op('r'+r.id)}><summary><span><b>${r.hora}</b> · ${esc(r.nombre)} · ${pl(r.personas)}</span><span>${r.nota?'📝':''}</span></summary><div class="det"><p class="meta">WhatsApp: ${esc(r.tel)}</p><p class="meta"><b>Algo que debamos saber:</b> ${r.nota?esc(r.nota):'Sin notas'}</p><div class="row"><button class="no" data-a="anular" data-id="${r.id}">Cancelar reserva</button><button class="no" data-a="wa" data-id="${r.id}">WhatsApp</button></div></div></details>`;
+  const dia=f=>{const rs=prox.filter(r=>r.fecha===f),pp=rs.reduce((a,r)=>a+r.personas,0),n=f===hoy?'Hoy · ':f===man?'Mañana · ':'';
+    return `<details data-ky="d${f}"${op('d'+f)}><summary><span>${n}${larga(f)}</span><span>${rs.length} · ${pl(pp)}</span></summary>${rs.map(fila).join('')}<div style="height:6px"></div></details>`};
+  const h=r=>esPed(r)?`<div class="card h"><b>${ico(r)} ${esc(r.hora)}</b> · ${esc(r.nombre)} · Bs ${r.total} <span class="tag ${r.estado==='entregado'?'ok':'no'}">${r.estado}</span></div>`:`<div class="card h"><b>${larga(r.fecha)} · ${r.hora}</b> · ${esc(r.nombre)} · ${pl(r.personas)} <span class="tag ${r.estado==='confirmada'?'ok':'no'}">${r.estado}</span>${r.nota?`<div class="meta">“${esc(r.nota)}”</div>`:''}</div>`;
+  document.title='Caja · Reservas';
+  app.innerHTML=`${tabs(pend.length)}<h1>Pendientes</h1>${au}<div id="ban" class="alerta"></div>${pend.map(card).join('')}
+  ${esp.length?`<h2>Delivery por confirmar (${esp.length})</h2>${esp.map(cardEsp).join('')}`:''}
+  ${curso.length?`<h2>Pedidos en curso</h2>${curso.map(filaPed).join('')}`:''}
+  <h2>Reservas confirmadas</h2>${dias.length?dias.map(dia).join(''):'<p class="sub">Todavía no hay reservas confirmadas.</p>'}
+  <div class="tools">${typeof URL_CLIENTE!=='undefined'&&URL_CLIENTE?`<a href="${URL_CLIENTE}" target="_blank" rel="noopener">Abrir formulario del cliente</a>`:''}${FB?'<button class="back" data-a="logout">Cerrar sesión</button>':'<button class="back" data-a="reset">Borrar datos de prueba</button>'}</div>`;
+  banner(pend,urg);
+}
+
+/* ---------- Ruteo y ciclo ---------- */
+const isCaja=()=>ROL==='cajero';
+function render(){app.className='wrap';if(isCaja())caja();else if(modo==='reserva')cliente();else if(modo==='pedido')pedido();else home()}
+addEventListener('hashchange',()=>{sig='';render()});
+setInterval(()=>{
+  if(!isCaja())return;
+  const all=load(),s=JSON.stringify(all)+audioOn;
+  if(s!==sig&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){sig=s;caja()}
+  const pend=all.filter(r=>r.estado==='pendiente'),urg=pend.some(r=>Date.now()-r.creada>URG);
+  if(pend.length){tk++;if(urg||tk%2===0)beep(urg);document.title=(tk%2?'🔔 ':'')+pend.length+' pendiente'+(pend.length>1?'s':'')+' · Caja'}
+  else{tk=0;document.title='Caja · Reservas'}
+  banner(pend,urg);
+},1000);
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lp'){const b=$('[data-a=login]');if(b)b.click()}});
+if(FB){firebase.initializeApp(CFG);
+  try{if(APPCHECK_KEY)firebase.appCheck().activate(APPCHECK_KEY,true)}catch(e){console.warn(e)}
+  fdb=firebase.firestore();
+  fdb.collection('solicitudes_ajustes').doc('telefono').get().then(s=>{if(s.exists&&Array.isArray(s.data().prefijos))PREFIJOS=s.data().prefijos}).catch(()=>{});
+}
+render();
+</script>
+</body>
+</html>
